@@ -26,3 +26,4 @@ dist/
 .env.*
 !vite.config.ts
 >>>>>>> ab78c0d64779fbec6b35779cdcf9a5f20018d9c7
+public/
