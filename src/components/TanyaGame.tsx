@@ -25,7 +25,8 @@ export function TanyaGame() {
     if (!canvas) return;
     const game = mountGame(canvas, setUi);
     gameRef.current = game;
-    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+    // static hosting (GitHub Pages) has no Vite env vars, use true instead of import.meta.env.PROD
+    if (true && "serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/service-worker.js").catch(() => undefined);
     }
     return () => game.destroy();
