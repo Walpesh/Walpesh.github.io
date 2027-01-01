@@ -176,6 +176,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
           }),
+          nitro({
+            preset: "vite-plugin-vercel",
+            outputDir: "dist",
+          }),
         ]
       : []),
     viteReact(),
