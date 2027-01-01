@@ -1,6 +1,3 @@
 {
-  "installCommand": "npm install --omit=dev --no-audit --no-fund",
-  "source": {
-    "directory": ".github/pages/public"
-  }
+  "installCommand": "npm install --omit=dev --no-audit --no-fund"
 }
