@@ -1,5 +1,6 @@
 # TANYA: WAKE UP! 🌙 Dream Escape Game
 
+<<<<<<< HEAD
 **Deployed to:** [https://walpesh.github.io/](https://walpesh.github.io/)
 
 ## 🎮 About the Game
@@ -73,3 +74,54 @@ This project is licensed under the MIT License.
 ---
 
 **Created with ❤️ using Grok AI | Powered by TanStack Start & Vite**
+=======
+**Deployed to:** https://walpesh.github.io/
+
+## 🎮 About the Game
+
+TANYA: WAKE UP! is an interactive skill-building adventure where you help Tanya wake up from her nightmare journey! Build your character, explore dream worlds, and unlock new abilities.
+
+## ✨ Features
+
+- **6 Key Attributes**:
+  - 👩 Player Character
+  - 💪 Strength
+  - 🧠 Intelligence
+  - 🏃 Speed
+  - 🎯 Accuracy
+  - ⚡ Endurance
+
+- Dream exploration mechanics
+- Skill building system
+- Puzzle-solving gameplay
+- Multiple dream dimensions to explore
+
+## 🛠️ Technology Stack
+
+- React 19
+- TanStack Start
+- Vite
+- TypeScript
+
+## 📱 Platform Support
+
+- ✅ Mobile devices
+- ✅ Desktop browsers
+- ✅ Tablet devices
+
+## 🚀 Deployment
+
+The game is automatically deployed to GitHub Pages at:
+**https://walpesh.github.io/**
+
+## 📝 License
+
+MIT License - feel free to use and modify!
+
+---
+
+<p align="center">
+<strong>Created with ❤️ using Grok AI</strong><br>
+Powered by <a href="https://tanstack.com/start">TanStack Start</a> & <a href="https://vitejs.dev/">Vite</a>
+</p>
+>>>>>>> ab78c0d64779fbec6b35779cdcf9a5f20018d9c7

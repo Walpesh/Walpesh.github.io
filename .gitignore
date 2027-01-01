@@ -1,4 +1,5 @@
 node_modules/
+<<<<<<< HEAD
 .git/
 dist/
 build/
@@ -15,3 +16,13 @@ nodemon.json
 
 # TanStack Start / Nitro server build output (only for dev)
 server/*.d.ts
+=======
+dist/
+.vscode/
+.idea/
+*.log
+.DS_Store
+.env
+.env.*
+!vite.config.ts
+>>>>>>> ab78c0d64779fbec6b35779cdcf9a5f20018d9c7
