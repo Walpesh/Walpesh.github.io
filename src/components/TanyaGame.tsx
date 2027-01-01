@@ -21,15 +21,20 @@ export function TanyaGame() {
   const [sideways, setSideways] = useState(false);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const game = mountGame(canvas, setUi);
-    gameRef.current = game;
-    // static hosting (GitHub Pages) has no Vite env vars, use true instead of import.meta.env.PROD
-    if (true && "serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/service-worker.js").catch(() => undefined);
+    try {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const game = mountGame(canvas, setUi);
+      gameRef.current = game;
+      // static hosting (GitHub Pages) has no Vite env vars, use true instead of import.meta.env.PROD
+      if (true && "serviceWorker" in navigator) {
+        void navigator.serviceWorker.register("/service-worker.js").catch(() => undefined);
+      }
+    } catch (err) {
+      // console.error(err); // debug: log error to see source location
+      // gracefully fail — game won't start but SPA still hydrates
     }
-    return () => game.destroy();
+    return () => gameRef.current?.destroy();
   }, []);
 
   useEffect(() => {
