@@ -177,7 +177,7 @@ export default defineConfig(({ command, isPreview }) => ({
             serverDir: "./server",
           }),
           nitro({
-            preset: "vite-plugin-vercel",
+            preset: "vercel",
             outputDir: "dist",
           }),
         ]
