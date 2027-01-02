@@ -26,4 +26,5 @@ export const messages = {
   boss: "СОНЛИВОСТЬ",
   rotate: "Поверни телефон вертикально",
   bossLeft: "держись",
+  hint: "ТАПАЙ",
 } as const;

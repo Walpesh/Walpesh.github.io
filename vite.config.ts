@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { nitro } from "nitro/vite";
+// import { nitro } from "nitro/vite"; // Disabled by default - enables Vercel deployment
 // @ts-expect-error JS plugin alongside the TS vite config
 import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
@@ -169,17 +169,10 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart(),
     ...(command === "build" || isPreview
       ? [
-          nitro({
-            preset: "vercel",
-            // Auto-registers server/middleware/* (the PWA install page +
-            // manifest + head-tag middleware). Nitro v3 defaults serverDir to
-            // false, so removing this silently unwires /?install=1 on deploys.
-            serverDir: "./server",
-          }),
-          nitro({
-            preset: "vercel",
-            outputDir: "dist",
-          }),
+          // nitro({  // Disabled - outputs to .vercel format instead of static dist
+          //   preset: "vercel",
+          //   serverDir: "./server",
+          // }),
         ]
       : []),
     viteReact(),

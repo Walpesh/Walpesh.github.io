@@ -1,29 +1,40 @@
+# Dependencies
 node_modules/
-<<<<<<< HEAD
-.git/
+
+# Build outputs
 dist/
 build/
-*.tsbuildinfo
-.vercel/output
-npm-debug.log*
-yarn-error.log
-pnpm-debug.log*
+
+# Environment files
 .env
 .env.local
-*.log
-Dockerfile
-nodemon.json
+.env.*.local
 
-# TanStack Start / Nitro server build output (only for dev)
-server/*.d.ts
-=======
-dist/
-.vscode/
-.idea/
+# Logs
 *.log
+npm-debug.log*
+logs/
+
+# Testing
+coverage/
+.nyc_output/
+
+# IDE and editor
+.idea/
+.vscode/settings.json
+*.swp
+*.swo
+*~
 .DS_Store
-.env
-.env.*
-!vite.config.ts
->>>>>>> ab78c0d64779fbec6b35779cdcf9a5f20018d9c7
-public/
+
+# OS temporary files
+*.tmp
+*.temp
+.AppleDouble
+._*
+
+# Misc generated files
+.cache/
+.jest/
+.next/
+out/

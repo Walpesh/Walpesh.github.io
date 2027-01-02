@@ -20,30 +20,34 @@ export class AudioBus {
   private musicOn = false;
 
   unlock(): void {
-    const AC =
-      typeof window !== "undefined"
-        ? window.AudioContext ||
-          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-        : undefined;
-    if (!AC) return;
-    if (!this.ctx) {
-      const ctx = new AC();
-      const master = ctx.createGain();
-      const music = ctx.createGain();
-      const sfx = ctx.createGain();
-      music.gain.value = 0.9;
-      sfx.gain.value = 1;
-      master.gain.value = this.muted ? 0 : 1;
-      music.connect(master);
-      sfx.connect(master);
-      master.connect(ctx.destination);
-      this.ctx = ctx;
-      this.master = master;
-      this.music = music;
-      this.sfx = sfx;
+    try {
+      const AC =
+        typeof window !== "undefined"
+          ? window.AudioContext ||
+            (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+          : undefined;
+      if (!AC) return;
+      if (!this.ctx) {
+        const ctx = new AC();
+        const master = ctx.createGain();
+        const music = ctx.createGain();
+        const sfx = ctx.createGain();
+        music.gain.value = 0.9;
+        sfx.gain.value = 1;
+        master.gain.value = this.muted ? 0 : 1;
+        music.connect(master);
+        sfx.connect(master);
+        master.connect(ctx.destination);
+        this.ctx = ctx;
+        this.master = master;
+        this.music = music;
+        this.sfx = sfx;
+      }
+      if (this.ctx.state === "suspended") void this.ctx.resume();
+      this.unlocked = true;
+    } catch {
+      this.unlocked = false;
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
-    this.unlocked = true;
   }
 
   setMuted(muted: boolean): void {
@@ -135,27 +139,33 @@ export class AudioBus {
   }
 
   private tone(tone: Tone, music = false): void {
-    if (!this.ctx || !this.unlocked || this.muted) return;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = tone.type;
-    osc.frequency.setValueAtTime(tone.freq, this.ctx.currentTime);
-    if (tone.slide) {
-      osc.frequency.exponentialRampToValueAtTime(
-        Math.max(40, tone.slide),
-        this.ctx.currentTime + tone.dur,
-      );
+    try {
+      if (!this.ctx || !this.unlocked || this.muted) return;
+      const bus = music ? this.music : this.sfx;
+      if (!bus) return;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = tone.type;
+      osc.frequency.setValueAtTime(tone.freq, this.ctx.currentTime);
+      if (tone.slide) {
+        osc.frequency.exponentialRampToValueAtTime(
+          Math.max(40, tone.slide),
+          this.ctx.currentTime + tone.dur,
+        );
+      }
+      gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, tone.gain), this.ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + Math.max(0.03, tone.dur));
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start();
+      osc.stop(this.ctx.currentTime + tone.dur + 0.02);
+      osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+      };
+    } catch {
+      /* битый аудиоконтекст не останавливает игру */
     }
-    gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(tone.gain, this.ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + tone.dur);
-    osc.connect(gain);
-    gain.connect(music ? this.music! : this.sfx!);
-    osc.start();
-    osc.stop(this.ctx.currentTime + tone.dur + 0.02);
-    osc.onended = () => {
-      osc.disconnect();
-      gain.disconnect();
-    };
   }
 }

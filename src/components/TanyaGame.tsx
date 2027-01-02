@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Coffee, Pause, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { messages } from "@/game/messages";
 import { mountGame, type UiSnapshot } from "@/game/runtime";
@@ -12,6 +12,7 @@ const INITIAL: UiSnapshot = {
   boss: false,
   bossLeft: 0,
   ready: false,
+  hint: false,
 };
 
 export function TanyaGame() {
@@ -21,20 +22,14 @@ export function TanyaGame() {
   const [sideways, setSideways] = useState(false);
 
   useEffect(() => {
-    try {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const game = mountGame(canvas, setUi);
-      gameRef.current = game;
-      // static hosting (GitHub Pages) has no Vite env vars, use true instead of import.meta.env.PROD
-      if (true && "serviceWorker" in navigator) {
-        void navigator.serviceWorker.register("/service-worker.js").catch(() => undefined);
-      }
-    } catch (err) {
-      // console.error(err); // debug: log error to see source location
-      // gracefully fail — game won't start but SPA still hydrates
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const game = mountGame(canvas, setUi);
+    gameRef.current = game;
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/service-worker.js").catch(() => undefined);
     }
-    return () => gameRef.current?.destroy();
+    return () => game.destroy();
   }, []);
 
   useEffect(() => {
@@ -44,6 +39,14 @@ export function TanyaGame() {
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
   }, []);
+
+  const press =
+    (run: () => void) =>
+    (event: ReactPointerEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      run();
+    };
 
   const best = Math.max(ui.best, ui.score && ui.screen !== "playing" ? ui.score : ui.best);
 
@@ -66,7 +69,7 @@ export function TanyaGame() {
                   type="button"
                   className="icon-btn"
                   aria-label={messages.pause}
-                  onClick={() => gameRef.current?.pause()}
+                  onPointerDown={press(() => gameRef.current?.pause())}
                 >
                   <Pause size={20} />
                 </button>
@@ -75,7 +78,7 @@ export function TanyaGame() {
                   className="icon-btn"
                   data-on={ui.muted ? "false" : "true"}
                   aria-label={ui.muted ? messages.soundOff : messages.soundOn}
-                  onClick={() => gameRef.current?.toggleMute()}
+                  onPointerDown={press(() => gameRef.current?.toggleMute())}
                 >
                   {ui.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                 </button>
@@ -95,11 +98,20 @@ export function TanyaGame() {
               ) : null}
             </div>
           </div>
+          {ui.hint ? <p className="tap-hint">{messages.hint}</p> : null}
         </div>
       ) : null}
 
       {ui.screen === "menu" ? (
-        <div className="screen screen-menu">
+        <div
+          className="screen screen-menu"
+          onPointerDown={(event) => {
+            const target = event.target as HTMLElement;
+            if (target.closest("[data-sound]")) return;
+            event.preventDefault();
+            gameRef.current?.play();
+          }}
+        >
           <section className="screen-card">
             <p className="eyebrow">{messages.eyebrow}</p>
             <h1 className="title">
@@ -112,15 +124,16 @@ export function TanyaGame() {
               {messages.best}: {ui.best}
             </p>
             <div className="actions">
-              <button type="button" className="btn" onClick={() => gameRef.current?.play()}>
+              <button type="button" className="btn">
                 {messages.play}
               </button>
               <button
                 type="button"
                 className="icon-btn"
+                data-sound="1"
                 data-on={ui.muted ? "false" : "true"}
                 aria-label={ui.muted ? messages.soundOff : messages.soundOn}
-                onClick={() => gameRef.current?.toggleMute()}
+                onPointerDown={press(() => gameRef.current?.toggleMute())}
               >
                 {ui.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
               </button>
@@ -135,16 +148,16 @@ export function TanyaGame() {
             <p className="eyebrow">{messages.pause}</p>
             <h2 className="title">{ui.score}</h2>
             <div className="actions">
-              <button type="button" className="btn" onClick={() => gameRef.current?.resume()}>
+              <button type="button" className="btn" onPointerDown={press(() => gameRef.current?.resume())}>
                 {messages.resume}
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.restart()}>
+              <button type="button" className="btn btn-ghost" onPointerDown={press(() => gameRef.current?.restart())}>
                 {messages.restart}
               </button>
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => gameRef.current?.toggleMute()}
+                onPointerDown={press(() => gameRef.current?.toggleMute())}
               >
                 {ui.muted ? messages.soundOff : messages.soundOn}
               </button>
@@ -163,13 +176,13 @@ export function TanyaGame() {
               {messages.best}: {best}
             </p>
             <div className="actions">
-              <button type="button" className="btn" onClick={() => gameRef.current?.restart()}>
+              <button type="button" className="btn" onPointerDown={press(() => gameRef.current?.restart())}>
                 <span className="inline-flex items-center gap-2">
                   <RotateCcw size={16} />
                   {messages.tryAgain}
                 </span>
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.menu()}>
+              <button type="button" className="btn btn-ghost" onPointerDown={press(() => gameRef.current?.menu())}>
                 {messages.menu}
               </button>
             </div>
@@ -190,10 +203,10 @@ export function TanyaGame() {
               {messages.best}: {best}
             </p>
             <div className="actions">
-              <button type="button" className="btn btn-gold" onClick={() => gameRef.current?.menu()}>
+              <button type="button" className="btn btn-gold" onPointerDown={press(() => gameRef.current?.menu())}>
                 {messages.menu}
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => gameRef.current?.restart()}>
+              <button type="button" className="btn btn-ghost" onPointerDown={press(() => gameRef.current?.restart())}>
                 {messages.restart}
               </button>
             </div>

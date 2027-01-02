@@ -1,5 +1,0 @@
-# This file contains configuration for GitHub Pages deployment.
-# Site will be served from the main branch in the root directory.
-- src: main
-  destination: .
-  branch: main

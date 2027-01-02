@@ -22,6 +22,7 @@ export interface UiSnapshot {
   boss: boolean;
   bossLeft: number;
   ready: boolean;
+  hint: boolean;
 }
 
 export interface GameHandle {
@@ -52,8 +53,13 @@ export function mountGame(
   let acc = 0;
   let last = performance.now();
   let raf = 0;
+  let backup = 0;
   let running = true;
-  const ctx = canvas.getContext("2d");
+  let lastFrameAt = 0;
+  let cssW = 1;
+  let cssH = 1;
+  let paintScale = 1;
+  const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) throw new Error("canvas 2d недоступен");
 
   const snapshot = (): UiSnapshot => ({
@@ -65,6 +71,7 @@ export function mountGame(
     boss: sim.phase === "boss" || sim.phase === "fade",
     bossLeft: Math.max(0, Math.ceil(CONFIG.bossDuration - sim.bossTime)),
     ready: true,
+    hint: sim.screen === "playing" && sim.time < 2.6 && sim.score === 0 && sim.phase === "run",
   });
 
   let lastSnap = "";
@@ -90,22 +97,34 @@ export function mountGame(
     const parent = canvas.parentElement;
     if (!parent) return;
     const rect = parent.getBoundingClientRect();
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const nextW = Math.max(1, rect.width);
+    const nextH = Math.max(1, rect.height);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let bw = Math.max(1, Math.floor(nextW * dpr));
+    let bh = Math.max(1, Math.floor(nextH * dpr));
+    const cap = 900 * 1600;
+    if (bw * bh > cap) {
+      const k = Math.sqrt(cap / (bw * bh));
+      bw = Math.max(1, Math.floor(bw * k));
+      bh = Math.max(1, Math.floor(bh * k));
+    }
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+    cssW = nextW;
+    cssH = nextH;
+    paintScale = bw / nextW;
   };
 
   const fit = () => {
-    const cssW = canvas.width / Math.min(3, window.devicePixelRatio || 1);
-    const cssH = canvas.height / Math.min(3, window.devicePixelRatio || 1);
     const scale = Math.min(cssW / CONFIG.worldW, cssH / CONFIG.worldH);
     const viewW = CONFIG.worldW * scale;
     const viewH = CONFIG.worldH * scale;
-    const dpr = canvas.width / cssW;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(paintScale, 0, 0, paintScale, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#100e22";
-    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.fillRect(0, 0, cssW + 2, cssH + 2);
     ctx.translate((cssW - viewW) / 2, (cssH - viewH) / 2);
     ctx.scale(scale, scale);
   };
@@ -144,34 +163,39 @@ export function mountGame(
 
   const frame = (now: number) => {
     if (!running) return;
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    acc += dt;
-    let steps = 0;
-    let guard = flapQueued;
-    flapQueued = false;
-    const prevScreen = sim.screen;
-    while (acc >= CONFIG.fixedDt && steps < 5) {
-      const events = step(sim, CONFIG.fixedDt, guard);
-      guard = false;
-      playSounds(events);
-      acc -= CONFIG.fixedDt;
-      steps += 1;
+    lastFrameAt = now;
+    try {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      let steps = 0;
+      let guard = flapQueued;
+      flapQueued = false;
+      const prevScreen = sim.screen;
+      while (acc >= CONFIG.fixedDt && steps < 5) {
+        const events = step(sim, CONFIG.fixedDt, guard);
+        guard = false;
+        playSounds(events);
+        acc -= CONFIG.fixedDt;
+        steps += 1;
+      }
+      if (steps === 5) acc = 0;
+      if (sim.screen !== prevScreen && (sim.screen === "gameover" || sim.screen === "victory")) {
+        persist();
+      }
+      shake = Math.max(0, shake - dt * 18);
+      updateSnow(flakes, dt, sim.screen === "playing" ? 18 : 6);
+      updateSparks(sparks, dt);
+      if (sim.screen === "victory" && sparks.length < 40 && Math.random() < 0.4) {
+        burst(sparks, 40 + Math.random() * (CONFIG.worldW - 80), -4, Math.random() < 0.5 ? "#f0c96a" : "#f3b6d4", 2);
+      }
+      resize();
+      fit();
+      renderWorld(ctx, sim, sprites, flakes, sparks, shake);
+      publish();
+    } catch (error) {
+      console.error(error);
     }
-    if (steps === 5) acc = 0;
-    if (sim.screen !== prevScreen && (sim.screen === "gameover" || sim.screen === "victory")) {
-      persist();
-    }
-    shake = Math.max(0, shake - dt * 18);
-    updateSnow(flakes, dt, sim.screen === "playing" ? 18 : 6);
-    updateSparks(sparks, dt);
-    if (sim.screen === "victory" && sparks.length < 40 && Math.random() < 0.4) {
-      burst(sparks, Math.random() * CONFIG.worldW, -4, Math.random() < 0.5 ? "#f0c96a" : "#f3b6d4", 2);
-    }
-    resize();
-    fit();
-    renderWorld(ctx, sim, sprites, flakes, sparks, shake);
-    publish();
     raf = requestAnimationFrame(frame);
   };
 
@@ -187,9 +211,21 @@ export function mountGame(
     if (event.repeat) return;
     if (event.code === "Space" || event.code === "ArrowUp") {
       event.preventDefault();
+      if (sim.screen === "menu") {
+        play();
+        return;
+      }
+      if (sim.screen === "gameover" || sim.screen === "victory") {
+        restart();
+        return;
+      }
       if (sim.screen === "playing" && sim.phase !== "dying") {
-        audio.unlock();
-        audio.startMusic();
+        try {
+          audio.unlock();
+          audio.startMusic();
+        } catch {
+          /* ignore */
+        }
         flapQueued = true;
       }
     } else if (event.code === "Escape" || event.code === "KeyP") {
@@ -199,21 +235,35 @@ export function mountGame(
   };
 
   const onVisibility = () => {
-    if (document.hidden) {
-      audio.suspend();
-      if (sim.screen === "playing") pause();
-    } else {
+    if (document.hidden) audio.suspend();
+    else {
+      last = performance.now();
+      acc = 0;
       audio.resume();
     }
   };
 
-  const play = () => {
-    audio.unlock();
-    audio.startMusic();
-    save = { ...save, runs: save.runs + 1 };
+  const launch = () => {
     resetSim(sim);
     sim.best = Math.max(sim.best, save.best);
+    sim.vy = CONFIG.jumpVy;
+    sim.flapCd = CONFIG.flapDebounce;
     sparks = [];
+    last = performance.now();
+    acc = 0;
+    flapQueued = false;
+  };
+
+  const play = () => {
+    if (sim.screen === "playing" && sim.time < 0.45) return;
+    try {
+      audio.unlock();
+      audio.startMusic();
+    } catch {
+      /* звук не должен блокировать старт */
+    }
+    save = { ...save, runs: save.runs + 1 };
+    launch();
     persist();
     publish();
   };
@@ -233,11 +283,14 @@ export function mountGame(
     publish();
   };
   const restart = () => {
-    audio.unlock();
-    audio.tap();
+    try {
+      audio.unlock();
+      audio.tap();
+    } catch {
+      /* ignore */
+    }
     save = { ...save, runs: save.runs + 1 };
-    resetSim(sim);
-    sparks = [];
+    launch();
     persist();
     publish();
   };
@@ -266,13 +319,15 @@ export function mountGame(
   const ro = new ResizeObserver(() => resize());
   if (canvas.parentElement) ro.observe(canvas.parentElement);
   resize();
-  canvas.addEventListener("pointerdown", onPointer);
+  canvas.addEventListener("pointerdown", onPointer, { passive: false });
   window.addEventListener("keydown", onKey);
   document.addEventListener("visibilitychange", onVisibility);
-  window.addEventListener("pagehide", onVisibility);
-  window.addEventListener("pageshow", onVisibility);
   publish();
   raf = requestAnimationFrame(frame);
+  backup = window.setInterval(() => {
+    if (!running || document.hidden) return;
+    if (performance.now() - lastFrameAt > 90) frame(performance.now());
+  }, 90);
 
   const api = {
     get screen() {
@@ -336,12 +391,11 @@ export function mountGame(
     destroy() {
       running = false;
       cancelAnimationFrame(raf);
+      window.clearInterval(backup);
       ro.disconnect();
       canvas.removeEventListener("pointerdown", onPointer);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", onVisibility);
-      window.removeEventListener("pageshow", onVisibility);
       audio.stopMusic();
       if (window.__tanya === api) delete window.__tanya;
     },

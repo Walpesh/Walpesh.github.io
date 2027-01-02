@@ -35,8 +35,7 @@ export const authClient = createAuthClient({
  * with the key removed, sign-in is real in preview (baked preview client) and
  * when deployed (injected per-app client).
  */
-// Static hosting fix: default to "true" (auth disabled) instead of undefined from import.meta.env
-export const authEnabled = String(import.meta.env.VITE_AUTH_ENABLED ?? "true") !== "false";
+export const authEnabled = import.meta.env.VITE_AUTH_ENABLED !== "false";
 
 /** The upstream providers to render sign-in buttons for. */
 export { GROK_PROVIDERS };

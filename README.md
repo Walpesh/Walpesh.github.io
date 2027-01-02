@@ -1,127 +1,64 @@
-# TANYA: WAKE UP! 🌙 Dream Escape Game
+# TANYA: WAKE UP!
 
-<<<<<<< HEAD
-**Deployed to:** [https://walpesh.github.io/](https://walpesh.github.io/)
+Маленькая новогодняя аркада. Таня летит сквозь зимнюю ночь, а милая Сонливость пытается её усыпить. Один тап — один взмах. После 12 очков начинается короткая битва с боссом.
 
-## 🎮 About the Game
+## Стек
 
-TANYA: WAKE UP! is an interactive skill-building adventure where you help Tanya wake up from her nightmare journey! Build your skills, unlock new abilities, and discover the meaning behind dreams in this interactive dream escape game.
+- TanStack Start, React, Vite
+- Canvas 2D, пиксель-арт без сглаживания
+- Web Audio API
+- localStorage
+- Service Worker и манифест для домашнего экрана
 
-### Skills
-- 👩 **Player Character** — Tanya's story and abilities
-- 💪 **Strength** — Physical power
-- 🧠 **Intelligence** — Problem-solving
-- 🏃 **Speed** — Movement and agility  
-- 🎯 **Accuracy** — Precision tasks
-- ⚡ **Endurance** — Stamina building
+## Структура
 
-Build your character and unlock the power to wake up from dreams!
+- `src/game/` — физика, столкновения, счёт, звук, отрисовка, цикл
+- `src/components/TanyaGame.tsx` — меню, пауза, поражение, победа
+- `src/game/config.ts` — числа, которые хочется крутить
+- `src/game/messages.ts` — все русские фразы и личное поздравление
+- `src/game/assets.ts` — манифест картинок
+- `public/assets/` — PNG
+- `public/service-worker.js`, `public/manifest.webmanifest`, `public/icons/`
 
-### Features
-- 📱 Available on mobile devices
-- 💻 Desktop and Tablet versions supported
-- 🌙 Dream-themed pixel art aesthetic
-- 🧩 Interactive skill-based gameplay
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js 20+ 
-- npm or pnpm
-
-### Installation
+## Команды
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server
 npm run dev
-
-# Build for production
 npm run build
+npm run preview:restart
+npm test
+node --experimental-strip-types --test src/game/logic.test.ts
 ```
 
-### Development
+`npm run dev` поднимает игру для живого предпросмотра.  
+`npm run build` собирает продакшен.  
+`npm run preview:restart` показывает уже собранную версию.
 
-Run the development server:
+## Настройки
 
-```bash
-npm run dev
-```
+В `src/game/config.ts`: гравитация, сила прыжка, скорость, ширина окна между препятствиями, очки до босса, длина боя.
 
-Open [http://localhost:8080](http://localhost:8080) in your browser.
+В `src/game/messages.ts`: тексты. Поле `personalNote` — место для личного поздравления на экране победы. Пустая строка ничего не показывает.
 
-## 📱 Play Now
+## Спрайты
 
-**Play TANYA: WAKE UP! at:** [https://walpesh.github.io/](https://walpesh.github.io/)
+Как подменить Таню и остальные PNG, написано в [REPLACING_ASSETS.md](REPLACING_ASSETS.md).  
+Откуда взялась графика — в [ASSET_SOURCES.md](ASSET_SOURCES.md).
 
-## 🛠️ Tech Stack
+## PWA
 
-- **Framework:** TanStack Start
-- **Vite:** Fast build tool and dev server
-- **React 19:** Modern UI components  
-- **Tailwind CSS v4:** Styling
-- **TypeScript:** Type safety
-- **Better Auth:** Authentication (optional)
-- **SQLite/PGLite:** Local database
+На опубликованном сайте Safari на iPhone: «Поделиться» → «На экран Домой».  
+Манифест платформы: `/__grok/manifest.webmanifest`.  
+Отдельный файл для статического хостинга: `public/manifest.webmanifest`.  
+Service Worker регистрируется только в production-сборке и кэширует свои файлы. Новая версия сбрасывает старый кэш (`tanya-wake-up-v3`).
 
-## 📄 License
+Проверка офлайна: открыть собранную игру, дождаться регистрации service worker, выключить сеть, обновить страницу.
 
-This project is licensed under the MIT License.
+## Статический хостинг
 
----
+Подойдёт любой хостинг статики, который умеет SPA-fallback на `index.html`, либо публикация этой сборки как есть (Vercel уже настроен). Не кэшируй чужие URL. После выкладки открой игру один раз онлайн, затем проверь повторный запуск без сети.
 
-**Created with ❤️ using Grok AI | Powered by TanStack Start & Vite**
-=======
-**Deployed to:** https://walpesh.github.io/
+## Управление
 
-## 🎮 About the Game
-
-TANYA: WAKE UP! is an interactive skill-building adventure where you help Tanya wake up from her nightmare journey! Build your character, explore dream worlds, and unlock new abilities.
-
-## ✨ Features
-
-- **6 Key Attributes**:
-  - 👩 Player Character
-  - 💪 Strength
-  - 🧠 Intelligence
-  - 🏃 Speed
-  - 🎯 Accuracy
-  - ⚡ Endurance
-
-- Dream exploration mechanics
-- Skill building system
-- Puzzle-solving gameplay
-- Multiple dream dimensions to explore
-
-## 🛠️ Technology Stack
-
-- React 19
-- TanStack Start
-- Vite
-- TypeScript
-
-## 📱 Platform Support
-
-- ✅ Mobile devices
-- ✅ Desktop browsers
-- ✅ Tablet devices
-
-## 🚀 Deployment
-
-The game is automatically deployed to GitHub Pages at:
-**https://walpesh.github.io/**
-
-## 📝 License
-
-MIT License - feel free to use and modify!
-
----
-
-<p align="center">
-<strong>Created with ❤️ using Grok AI</strong><br>
-Powered by <a href="https://tanstack.com/start">TanStack Start</a> & <a href="https://vitejs.dev/">Vite</a>
-</p>
->>>>>>> ab78c0d64779fbec6b35779cdcf9a5f20018d9c7
+Тап, клик, пробел, стрелка вверх. Удержание не поднимает Таню само. Пауза: кнопка или клавиша P / Esc. На узком горизонтальном экране игра просит повернуть телефон.
